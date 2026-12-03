@@ -1,14 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Plus,
   Search,
   Edit2,
   Trash2,
-  X,
-  AlertTriangle,
-  Info,
   Truck,
   ChevronLeft,
   ChevronRight,
@@ -22,7 +18,6 @@ import { Badge } from '../../components/ui/Badge';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { vehicleService } from './services/vehicleService';
-import { cn } from '../../utils/cn';
 import { useTranslation } from 'react-i18next';
 import { API_BASE_URL } from '../../config/api';
 
@@ -46,18 +41,15 @@ const Vehicles = () => {
   const [deletingImageIds, setDeletingImageIds] = useState([]);
   const [viewMode, setViewMode] = useState('list');
 
-  // Search & Filters state
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
 
-  // Modals state
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [currentVehicle, setCurrentVehicle] = useState(null);
   const [vehicleToDelete, setVehicleToDelete] = useState(null);
 
-  // Form state
   const [formData, setFormData] = useState({
     placa: '',
     marca: '',
@@ -74,7 +66,6 @@ const Vehicles = () => {
   const [formErrors, setFormErrors] = useState({});
   const [apiError, setApiError] = useState('');
 
-  // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 8;
 
@@ -109,10 +100,7 @@ const Vehicles = () => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
     if (formErrors[name]) {
       setFormErrors(prev => ({ ...prev, [name]: '' }));
     }
@@ -125,7 +113,7 @@ const Vehicles = () => {
     if (!formData.placa) {
       errors.placa = 'La placa es obligatoria';
     } else if (!/^[A-Z]{3}-?([0-9]{3}|[0-9]{2}[A-Z])$/i.test(formData.placa)) {
-      errors.placa = 'Formato de placa inválido. Ejemplo: ABC-123 o ABC-12C';
+      errors.placa = 'Formato inválido. Ej: ABC-123';
     }
 
     if (!formData.marca.trim()) errors.marca = 'La marca es obligatoria';
@@ -140,25 +128,19 @@ const Vehicles = () => {
 
     const pasajerosNum = parseInt(formData.capacidad_pasajeros, 10);
     if (!formData.capacidad_pasajeros) {
-      errors.capacidad_pasajeros = 'La capacidad es obligatoria';
+      errors.capacidad_pasajeros = 'Obligatorio';
     } else if (isNaN(pasajerosNum) || pasajerosNum <= 0) {
-      errors.capacidad_pasajeros = 'Debe ser mayor a 0';
+      errors.capacidad_pasajeros = 'Mayor a 0';
     }
 
     const kmActualNum = parseInt(formData.kilometraje_actual, 10);
-    if (formData.kilometraje_actual === '' || formData.kilometraje_actual === undefined) {
-      errors.kilometraje_actual = 'El kilometraje es obligatorio';
-    } else if (isNaN(kmActualNum) || kmActualNum < 0) {
-      errors.kilometraje_actual = 'Debe ser mayor o igual a 0';
+    if (formData.kilometraje_actual === '' || isNaN(kmActualNum) || kmActualNum < 0) {
+      errors.kilometraje_actual = 'Inválido';
     }
 
     const kmLimiteNum = parseInt(formData.kilometraje_limite_mantenimiento, 10);
-    if (!formData.kilometraje_limite_mantenimiento) {
-      errors.kilometraje_limite_mantenimiento = 'El límite es obligatorio';
-    } else if (isNaN(kmLimiteNum) || kmLimiteNum <= 0) {
-      errors.kilometraje_limite_mantenimiento = 'Debe ser mayor a 0';
-    } else if (!isNaN(kmActualNum) && kmLimiteNum <= kmActualNum) {
-      errors.kilometraje_limite_mantenimiento = 'Debe ser mayor al kilometraje actual';
+    if (!formData.kilometraje_limite_mantenimiento || isNaN(kmLimiteNum) || kmLimiteNum <= kmActualNum) {
+      errors.kilometraje_limite_mantenimiento = 'Debe ser mayor al actual';
     }
 
     return errors;
@@ -292,26 +274,17 @@ const Vehicles = () => {
   });
 
   const totalItems = filteredVehicles.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const totalPages = Math.ceil(totalItems / itemsPerPage) || 1;
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredVehicles.slice(indexOfFirstItem, indexOfLastItem);
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) setCurrentPage(currentPage - 1);
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) setCurrentPage(currentPage + 1);
-  };
 
   useEffect(() => {
     setCurrentPage(1);
   }, [search, statusFilter, typeFilter]);
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
-      {/* Page Header */}
+    <div className="space-y-6 animate-in fade-in duration-500 w-full">
       <PageHeader
         title={t('vehicles.title', 'Gestión de Flota Vehicular')}
         subtitle={t('vehicles.subtitle', 'Supervisión de unidades, kilometraje, mantenimiento y capacidad operativa.')}
@@ -324,16 +297,16 @@ const Vehicles = () => {
           <Button
             variant="primary"
             onClick={handleOpenCreate}
-            className="flex items-center gap-2 w-full sm:w-auto cursor-pointer"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto cursor-pointer"
           >
             <Plus size={18} /> {t('vehicles.addBtn', 'Registrar Vehículo')}
           </Button>
         }
       />
 
-      {/* Filters Bar */}
-      <div className="flex flex-col md:flex-row gap-4 bg-v-dark-soft p-4 rounded-2xl border border-v-dark-border shadow-sm">
-        <div className="relative flex-1">
+      {/* Responsive Filters Bar */}
+      <div className="flex flex-col lg:flex-row gap-3 bg-v-dark-soft p-4 rounded-2xl border border-v-dark-border shadow-sm">
+        <div className="relative flex-1 w-full">
           <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-v-gray" />
           <input
             type="text"
@@ -344,8 +317,8 @@ const Vehicles = () => {
           />
         </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap gap-3">
-          <div className="flex items-center gap-1.5 bg-v-dark border border-v-dark-border px-3.5 py-2 rounded-xl shrink-0">
+        <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+          <div className="flex items-center gap-1.5 bg-v-dark border border-v-dark-border px-3 py-2.5 rounded-xl shrink-0">
             <SlidersHorizontal size={15} className="text-v-gray" />
             <span className="text-v-gray text-xs font-bold uppercase font-mono">Filtros:</span>
           </div>
@@ -353,7 +326,7 @@ const Vehicles = () => {
           <Select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-48"
+            className="w-full sm:w-44"
           >
             <option value="">Todos los Estados</option>
             {VEHICLE_STATUSES.map(st => (
@@ -364,7 +337,7 @@ const Vehicles = () => {
           <Select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="w-48"
+            className="w-full sm:w-44"
           >
             <option value="">Todos los Tipos</option>
             {VEHICLE_TYPES.map(type => (
@@ -387,17 +360,17 @@ const Vehicles = () => {
         </div>
       </div>
 
-      {/* Main Content */}
+      {/* Main Content Table / Cards */}
       {isLoading ? (
         <div className="flex flex-col items-center justify-center min-h-[350px] bg-v-dark-soft border border-v-dark-border rounded-2xl p-12">
           <div className="h-10 w-10 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
-          <p className="text-v-gray text-sm font-medium">Cargando flota vehicular de la plataforma...</p>
+          <p className="text-v-gray text-sm font-medium">Cargando flota vehicular...</p>
         </div>
       ) : filteredVehicles.length === 0 ? (
         <EmptyState
           icon={Truck}
           title="No se encontraron vehículos"
-          description="No existen registros vehiculares que coincidan con los criterios de búsqueda o filtros seleccionados."
+          description="No existen registros vehiculares que coincidan con los filtros seleccionados."
           action={
             (search || statusFilter || typeFilter) ? (
               <Button
@@ -459,7 +432,7 @@ const Vehicles = () => {
         ) : (
         <div className="bg-v-dark-soft border border-v-dark-border rounded-2xl overflow-hidden shadow-xl">
           <div className="overflow-x-auto w-full custom-scrollbar">
-            <table className="w-full text-left border-collapse min-w-[700px]">
+            <table className="w-full text-left border-collapse min-w-[750px]">
               <thead>
                 <tr className="border-b border-v-dark-border bg-v-dark/40 text-xs font-bold uppercase text-v-gray font-mono tracking-wider">
                   <th className="p-4">Placa</th>
@@ -545,26 +518,30 @@ const Vehicles = () => {
           {totalPages > 1 && (
             <div className="p-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-v-dark-border bg-v-dark/30 text-xs text-v-gray font-medium">
               <span>
-                Mostrando <strong className="text-v-white">{indexOfFirstItem + 1}</strong> - <strong className="text-v-white">{Math.min(indexOfLastItem, totalItems)}</strong> de <strong className="text-v-white">{totalItems}</strong> unidades
+                Mostrando <strong className="text-v-white">{indexOfFirstItem + 1}</strong> a <strong className="text-v-white">{Math.min(indexOfLastItem, totalItems)}</strong> de <strong className="text-v-white">{totalItems}</strong> vehículos
               </span>
               <div className="flex items-center gap-2">
-                <button
-                  onClick={handlePrevPage}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
-                  className="p-2 rounded-xl border border-v-dark-border bg-v-dark text-v-gray hover:text-v-white disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  className="cursor-pointer"
                 >
-                  <ChevronLeft size={16} />
-                </button>
-                <span className="px-3 font-bold text-v-white font-mono">
+                  <ChevronLeft size={16} /> Anterior
+                </Button>
+                <span className="px-2 font-mono font-bold text-v-white">
                   {currentPage} / {totalPages}
                 </span>
-                <button
-                  onClick={handleNextPage}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className="p-2 rounded-xl border border-v-dark-border bg-v-dark text-v-gray hover:text-v-white disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer"
+                  className="cursor-pointer"
                 >
-                  <ChevronRight size={16} />
-                </button>
+                  Siguiente <ChevronRight size={16} />
+                </Button>
               </div>
             </div>
           )}
@@ -573,6 +550,7 @@ const Vehicles = () => {
         </>
       )}
 
+<<<<<<< Updated upstream
       {/* CREATE & EDIT FORM MODAL */}
       <AnimatePresence>
         {isFormOpen && (
@@ -915,36 +893,215 @@ const Vehicles = () => {
                   </p>
                 </div>
               </div>
+=======
+      {/* Modal Formulario Responsive */}
+      {isFormOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="bg-v-dark-soft border border-v-dark-border rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-v-dark-border bg-v-dark/50">
+              <h3 className="text-lg font-bold text-v-white">
+                {currentVehicle ? 'Editar Vehículo' : 'Registrar Nuevo Vehículo'}
+              </h3>
+              <button
+                onClick={() => setIsFormOpen(false)}
+                className="text-v-gray hover:text-v-white p-1 rounded-lg transition"
+              >
+                ✕
+              </button>
+            </div>
+>>>>>>> Stashed changes
 
+            <form onSubmit={handleFormSubmit} className="p-6 overflow-y-auto space-y-4">
               {apiError && (
-                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-xs flex items-start gap-2 font-medium">
-                  <AlertTriangle className="shrink-0 mt-0.5" size={14} />
-                  <span>{apiError}</span>
+                <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs font-medium">
+                  {apiError}
                 </div>
               )}
 
-              <div className="flex justify-end gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Placa *</label>
+                  <input
+                    type="text"
+                    name="placa"
+                    value={formData.placa}
+                    onChange={handleInputChange}
+                    placeholder="Ej. ABC-123"
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white uppercase font-mono focus:border-primary focus:outline-none"
+                  />
+                  {formErrors.placa && <span className="text-red-400 text-[11px] mt-1 block">{formErrors.placa}</span>}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Tipo de Vehículo *</label>
+                  <Select
+                    name="tipo_vehiculo"
+                    value={formData.tipo_vehiculo}
+                    onChange={handleInputChange}
+                    className="w-full"
+                  >
+                    {VEHICLE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Marca *</label>
+                  <input
+                    type="text"
+                    name="marca"
+                    value={formData.marca}
+                    onChange={handleInputChange}
+                    placeholder="Ej. Chevrolet"
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white focus:border-primary focus:outline-none"
+                  />
+                  {formErrors.marca && <span className="text-red-400 text-[11px] mt-1 block">{formErrors.marca}</span>}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Modelo *</label>
+                  <input
+                    type="text"
+                    name="modelo"
+                    value={formData.modelo}
+                    onChange={handleInputChange}
+                    placeholder="Ej. NPR / Spark"
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white focus:border-primary focus:outline-none"
+                  />
+                  {formErrors.modelo && <span className="text-red-400 text-[11px] mt-1 block">{formErrors.modelo}</span>}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Año *</label>
+                  <input
+                    type="number"
+                    name="anio"
+                    value={formData.anio}
+                    onChange={handleInputChange}
+                    placeholder="2023"
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white focus:border-primary focus:outline-none"
+                  />
+                  {formErrors.anio && <span className="text-red-400 text-[11px] mt-1 block">{formErrors.anio}</span>}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Color</label>
+                  <input
+                    type="text"
+                    name="color"
+                    value={formData.color}
+                    onChange={handleInputChange}
+                    placeholder="Blanco"
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white focus:border-primary focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Capacidad Pasajeros *</label>
+                  <input
+                    type="number"
+                    name="capacidad_pasajeros"
+                    value={formData.capacidad_pasajeros}
+                    onChange={handleInputChange}
+                    placeholder="5"
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white focus:border-primary focus:outline-none"
+                  />
+                  {formErrors.capacidad_pasajeros && <span className="text-red-400 text-[11px] mt-1 block">{formErrors.capacidad_pasajeros}</span>}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Estado Operativo *</label>
+                  <Select
+                    name="estado_vehiculo"
+                    value={formData.estado_vehiculo}
+                    onChange={handleInputChange}
+                    className="w-full"
+                  >
+                    {VEHICLE_STATUSES.map(st => <option key={st.value} value={st.value}>{st.label}</option>)}
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Kilometraje Actual (km) *</label>
+                  <input
+                    type="number"
+                    name="kilometraje_actual"
+                    value={formData.kilometraje_actual}
+                    onChange={handleInputChange}
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white focus:border-primary focus:outline-none font-mono"
+                  />
+                  {formErrors.kilometraje_actual && <span className="text-red-400 text-[11px] mt-1 block">{formErrors.kilometraje_actual}</span>}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-v-gray mb-1 uppercase font-mono">Límite Mantenimiento (km) *</label>
+                  <input
+                    type="number"
+                    name="kilometraje_limite_mantenimiento"
+                    value={formData.kilometraje_limite_mantenimiento}
+                    onChange={handleInputChange}
+                    placeholder="10000"
+                    className="w-full bg-v-dark border border-v-dark-border rounded-xl px-3.5 py-2.5 text-sm text-v-white focus:border-primary focus:outline-none font-mono"
+                  />
+                  {formErrors.kilometraje_limite_mantenimiento && <span className="text-red-400 text-[11px] mt-1 block">{formErrors.kilometraje_limite_mantenimiento}</span>}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-v-dark-border mt-6">
                 <Button
-                  variant="ghost"
-                  onClick={() => setIsDeleteOpen(false)}
-                  disabled={isSubmitLoading}
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsFormOpen(false)}
                   className="cursor-pointer"
                 >
                   Cancelar
                 </Button>
                 <Button
-                  variant="outline"
-                  onClick={handleConfirmDelete}
-                  isLoading={isSubmitLoading}
-                  className="bg-red-500/10 text-red-400 hover:bg-red-500 hover:text-white border-red-500/20 cursor-pointer"
+                  type="submit"
+                  variant="primary"
+                  disabled={isSubmitLoading}
+                  className="cursor-pointer"
                 >
-                  Confirmar Eliminar
+                  {isSubmitLoading ? 'Guardando...' : currentVehicle ? 'Actualizar Vehículo' : 'Registrar Vehículo'}
                 </Button>
               </div>
-            </motion.div>
+            </form>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
+
+      {/* Modal Confirmación de Eliminación */}
+      {isDeleteOpen && vehicleToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-v-dark-soft border border-v-dark-border rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl animate-in zoom-in-95 duration-200">
+            <h3 className="text-lg font-bold text-v-white">Confirmar Eliminación</h3>
+            <p className="text-sm text-v-gray">
+              ¿Estás seguro de que deseas eliminar el vehículo con placa <strong className="text-primary font-mono">{vehicleToDelete.placa}</strong>? Esta acción no se puede deshacer.
+            </p>
+            {apiError && (
+              <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-xs">
+                {apiError}
+              </div>
+            )}
+            <div className="flex justify-end gap-3 pt-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsDeleteOpen(false)}
+                className="cursor-pointer"
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="primary"
+                onClick={handleConfirmDelete}
+                disabled={isSubmitLoading}
+                className="bg-red-600 hover:bg-red-500 text-white cursor-pointer"
+              >
+                {isSubmitLoading ? 'Eliminando...' : 'Sí, Eliminar'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

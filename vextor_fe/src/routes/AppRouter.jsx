@@ -60,7 +60,6 @@ const RootRedirect = () => {
     return <Navigate to="/login" replace />;
   }
 
-  // En la web, si está autenticado redirige según rol
   if (isAuthenticated) {
     const roleLower = (user?.role || '').toLowerCase();
     if (roleLower.includes('conductor')) {
@@ -88,32 +87,21 @@ const WildcardRedirect = () => {
   return <Navigate to="/" replace />;
 };
 
-/**
- * AppRouter Component
- *
- * Responsabilidad:
- * Centralizar la lógica de enrutamiento con carga diferida (lazy loading).
- * En la APK móvil nativa, enfocar el flujo directamente hacia la experiencia del conductor.
- */
 const AppRouter = () => {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-        {/* Public Landing Page & Root Routing */}
         <Route path="/" element={<RootRedirect />} />
         <Route path="/contacto" element={<Contact />} />
         <Route path="/manual-usuario" element={<UserManual />} />
 
-        {/* Public Auth Routes */}
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/reset-password" element={<ResetPassword />} />
 
-        {/* Private Routes */}
         <Route element={<ProtectedRoute />}>
           <Route element={<DashboardLayout />}>
-            {/* Admin Only Routes */}
             <Route element={<ProtectedRoute adminOnly />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/users" element={<UsersPage />} />
@@ -125,7 +113,6 @@ const AppRouter = () => {
               <Route path="/reports" element={<Reports />} />
             </Route>
 
-            {/* User Routes */}
             <Route path="/user/home" element={<UserHome />} />
             <Route path="/user/buses" element={<UserBuses />} />
             <Route path="/user/routes" element={<UserRoutes />} />
@@ -134,7 +121,6 @@ const AppRouter = () => {
             <Route path="/user/notifications" element={<UserNotifications />} />
             <Route path="/user/profile" element={<UserProfile />} />
 
-            {/* Common / Driver Routes */}
             <Route path="/settings" element={<Settings />} />
             <Route path="/driver" element={<Navigate to="/driver/my-routes" replace />} />
             <Route path="/driver/dashboard" element={<Navigate to="/driver/my-routes" replace />} />
@@ -145,7 +131,6 @@ const AppRouter = () => {
           </Route>
         </Route>
 
-        {/* Redirects */}
         <Route path="*" element={<WildcardRedirect />} />
       </Routes>
     </Suspense>
