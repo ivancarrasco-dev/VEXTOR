@@ -3,26 +3,10 @@ import { Outlet } from 'react-router-dom';
 import Sidebar from '../components/layout/Sidebar';
 import Navbar from '../components/layout/Navbar';
 
-/**
- * DashboardLayout
- *
- * Propósito:
- * Definir la estructura visual base para todas las páginas internas de la aplicación (privadas).
- *
- * Páginas que lo utilizan:
- * * Dashboard
- * * Vehicles, Drivers, Routes, Maintenance, etc.
- *
- * Estructura:
- * * Renderiza un Sidebar fijo a la izquierda.
- * * Renderiza un Navbar pegajoso en la parte superior.
- * * Contiene un área de contenido principal donde se inyectan las páginas mediante <Outlet />.
- */
 const DashboardLayout = () => {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // Close sidebar automatically on window resize if needed
   useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth >= 1024) {
@@ -34,7 +18,7 @@ const DashboardLayout = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-v-dark text-v-white overflow-hidden">
+    <div className="flex min-h-screen bg-v-dark text-v-white overflow-x-hidden">
       <Sidebar
         isCollapsed={isCollapsed}
         setIsCollapsed={setIsCollapsed}
@@ -43,13 +27,13 @@ const DashboardLayout = () => {
       />
 
       <div
-        className={`flex-1 flex flex-col transition-all duration-300 ${
+        className={`flex-1 flex flex-col transition-all duration-300 w-full min-w-0 ${
           isCollapsed ? 'lg:pl-20' : 'lg:pl-65'
         }`}
       >
         <Navbar onMenuClick={() => setIsMobileOpen(true)} />
 
-        <main className="flex-1 p-3.5 sm:p-6 overflow-y-auto min-w-0">
+        <main className="flex-1 p-3 sm:p-6 overflow-y-auto w-full min-w-0">
           <div className="max-w-7xl mx-auto w-full">
             <Outlet />
           </div>
